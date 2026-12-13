@@ -1,40 +1,44 @@
 # Controle Web para TV LG
 
-Aplicação web que transforma um celular ou computador em um controle remoto para uma TV LG com webOS. A interface é servida pelo próprio backend e permite navegar pelos menus, ajustar o volume, digitar texto, abrir aplicativos e movimentar o ponteiro da TV.
+Um controle remoto para TVs LG com webOS, acessível pelo navegador de qualquer dispositivo conectado à mesma rede local.
 
-## Como funciona
+O projeto permite navegar pelos menus da TV, controlar o volume, digitar textos, abrir aplicativos e movimentar o ponteiro. O servidor roda localmente no computador e disponibiliza a interface para os outros dispositivos da rede.
 
-O projeto tem duas partes que trabalham juntas:
+## Funcionamento
 
-- **Frontend** (`frontend/`): página responsiva em HTML, CSS e JavaScript. `ui.js` cuida da apresentação; `controller.js` envia as ações do usuário à API.
-- **Backend** (`backend/`): API assíncrona em FastAPI. Ela serve a página e os arquivos estáticos, valida os pedidos e encaminha os comandos à TV por meio da biblioteca `aiowebostv`.
+A aplicação utiliza FastAPI no backend e HTML, CSS e JavaScript no frontend.
 
-Ao iniciar, a aplicação conecta à TV. Na primeira conexão, a TV pode pedir autorização para emparelhar o dispositivo. A chave de cliente recebida é guardada em `backend/.tv_credentials.json` para reutilizar nas próximas execuções. Esse arquivo e o `.env` estão excluídos do Git.
+O backend serve os arquivos da interface e disponibiliza uma API HTTP para receber os comandos. Quando recebe uma requisição, utiliza a biblioteca `aiowebostv` para enviar a ação correspondente à televisão.
 
-O servidor só aceita pedidos de endereços IP privados ou locais (localhost). Assim, o celular e o computador que executa o servidor precisam estar na mesma rede local que a TV.
+A conexão é estabelecida quando o servidor inicia. Na primeira vez, a TV solicita autorização para emparelhar o dispositivo. Depois de autorizado, a chave de cliente fica armazenada em `backend/.tv_credentials.json` e pode ser reutilizada nas próximas execuções.
+
+O acesso é limitado a endereços IP privados e de loopback. Dessa forma, outros dispositivos conectados à mesma rede podem acessar o controle pelo navegador.
 
 ## Requisitos
 
 - Python 3.10 ou superior.
-- Uma TV LG com webOS acessível na rede local e com o controle por rede habilitado.
-- Um computador e a TV conectados à mesma rede. Para abrir a interface no celular, conecte-o também a essa rede.
+- TV LG com webOS e controle por rede habilitado.
+- Computador conectado à mesma rede da TV.
 
-## Instalação e execução
+## Instalação
 
-Abra um terminal na pasta `Web Controller` e execute:
+Clone o repositório e abra um terminal na pasta `Web Controller`.
 
-```powershell
-cd "Web Controller"
+Crie e ative um ambiente virtual:
+
+```bash
 python -m venv .venv
 ```
 
-Ative o ambiente virtual:
+No Windows PowerShell:
 
 ```powershell
-# Windows PowerShell
 .\.venv\Scripts\Activate.ps1
+```
 
-# Linux ou macOS (use este comando no lugar do comando do Windows)
+No Linux ou macOS:
+
+```bash
 source .venv/bin/activate
 ```
 
@@ -44,91 +48,123 @@ Instale as dependências:
 pip install -r backend/requirements.txt aiohttp
 ```
 
-`aiohttp` é usado pelo backend para obter os ícones dos aplicativos da TV, mas ainda não consta em `backend/requirements.txt`; por isso aparece explicitamente no comando acima.
+O `aiohttp` é utilizado para obter os ícones dos aplicativos da TV, mas ainda não está listado no arquivo `requirements.txt`.
 
-Crie um arquivo `.env` dentro de `backend/` com o endereço IP da TV:
+Crie `backend/.env` e informe o endereço IP da televisão:
 
 ```dotenv
 TV_IP=192.168.1.50
 ```
 
-Substitua o exemplo pelo IP real da TV. O valor deve ser um endereço IPv4 ou IPv6 que o computador consiga alcançar na rede local. Depois, ainda na pasta `Web Controller`, inicie o servidor:
+Altere o endereço de acordo com sua rede.
+
+Com a configuração pronta, inicie o servidor na raiz do projeto:
 
 ```bash
 python -m uvicorn main:app --app-dir backend --host 0.0.0.0 --port 8000
 ```
 
-Na primeira execução, aceite o pedido de conexão que aparecer na TV. No computador, abra `http://localhost:8000`. Em outro dispositivo da rede, abra `http://IP_DO_COMPUTADOR:8000`, substituindo pelo endereço local do computador que está rodando o servidor.
+Na primeira execução, aceite o pedido de emparelhamento na TV.
 
-Para encerrar, pressione `Ctrl+C` no terminal. A TV não precisa ser configurada novamente a cada execução enquanto o arquivo de credenciais for mantido.
+A interface estará disponível em:
 
-## Recursos disponíveis
+- `http://localhost:8000` no próprio computador.
+- `http://IP_DO_COMPUTADOR:8000` nos outros dispositivos da rede.
 
-- **Controle direcional:** cima, baixo, esquerda, direita, OK, voltar e Home. Manter uma direção pressionada repete o comando.
-- **Volume:** aumentar ou diminuir; manter o botão pressionado repete o ajuste.
-- **Teclado:** envia até 500 caracteres ao campo de texto que estiver selecionado na TV. Selecione primeiro o campo na TV.
-- **Aplicativos:** lista os aplicativos instalados, mostra seus ícones quando disponíveis e permite iniciá-los.
-- **Touchpad:** arraste para mover o ponteiro e toque para clicar. O movimento é enviado em pequenos intervalos para a TV.
-- **Status:** a interface consulta a conexão com a TV a cada cinco segundos enquanto a página está visível.
+Para encerrar o servidor, pressione `Ctrl+C` no terminal.
 
-## API HTTP
+## O que a aplicação faz
 
-Os comandos retornam JSON. Quando a TV não está conectada ou ocorre uma falha ao enviar uma ação, a API responde com erro HTTP (geralmente `503`).
+Atualmente, é possível:
 
-| Método | Rota | Função |
-| --- | --- | --- |
-| `GET` | `/api/status` | Informa se a TV está conectada. |
-| `POST` | `/api/navigation/{button}` | Envia `up`, `down`, `left`, `right`, `ok`, `back` ou `home`. |
-| `POST` | `/api/volume/{action}` | Ajusta o volume com `up` ou `down`. |
-| `POST` | `/api/keyboard/text` | Envia texto; corpo: `{"text":"Olá"}`. |
-| `GET` | `/api/apps` | Lista os aplicativos disponíveis na TV. |
-| `GET` | `/api/apps/{app_id}/icon` | Obtém o ícone de um aplicativo através do backend. |
-| `POST` | `/api/apps/{app_id}/launch` | Abre o aplicativo indicado. |
-| `POST` | `/api/pointer/move` | Move o ponteiro; corpo: `{"dx":10,"dy":-5}`. |
-| `POST` | `/api/pointer/click` | Clica com o ponteiro. |
+- Navegar pelos menus usando os botões direcionais, OK, voltar e Home.
+- Aumentar e diminuir o volume, inclusive mantendo os botões pressionados.
+- Enviar textos de até 500 caracteres para o campo selecionado na TV.
+- Consultar os aplicativos instalados, visualizar seus ícones quando disponíveis e iniciá-los.
+- Movimentar o ponteiro da TV usando a tela do celular como touchpad.
+- Consultar o estado da conexão, atualizado a cada cinco segundos enquanto a página está visível.
 
-Também estão disponíveis a documentação interativa do FastAPI em `http://localhost:8000/docs` e o esquema OpenAPI em `http://localhost:8000/openapi.json`.
+## API
 
-## Estrutura do projeto
+O frontend se comunica com o backend através dos seguintes endpoints:
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/status` | Estado da conexão. |
+| POST | `/api/navigation/{button}` | Navegação pelos menus. |
+| POST | `/api/volume/{action}` | Controle de volume. |
+| POST | `/api/keyboard/text` | Envio de texto. |
+| GET | `/api/apps` | Lista de aplicativos. |
+| GET | `/api/apps/{app_id}/icon` | Ícone de um aplicativo. |
+| POST | `/api/apps/{app_id}/launch` | Inicialização de aplicativo. |
+| POST | `/api/pointer/move` | Movimento do ponteiro. |
+| POST | `/api/pointer/click` | Clique do ponteiro. |
+
+Os comandos de navegação aceitos são `up`, `down`, `left`, `right`, `ok`, `back` e `home`. Para o volume, são utilizados `up` e `down`.
+
+Os endpoints de envio de texto e movimento do ponteiro recebem JSON:
+
+```json
+{"text": "Olá"}
+```
+
+```json
+{"dx": 10, "dy": -5}
+```
+
+A documentação interativa do FastAPI pode ser acessada em `http://localhost:8000/docs`.
+
+## Arquivos
 
 ```text
 Web Controller/
 ├── backend/
-│   ├── main.py                 # Aplicação FastAPI, rotas HTTP e inicialização
-│   ├── config.py               # Carrega TV_IP do arquivo .env
-│   ├── requirements.txt        # Dependências principais do backend
+│   ├── main.py
+│   ├── config.py
+│   ├── requirements.txt
 │   └── tv/
-│       ├── connection.py       # Conexão, emparelhamento e credencial da TV
-│       └── navigation.py       # Mapeamento dos comandos direcionais
+│       ├── connection.py
+│       └── navigation.py
 ├── frontend/
-│   ├── index.html              # Estrutura da interface
-│   ├── css/style.css           # Estilos responsivos
+│   ├── index.html
+│   ├── css/
+│   │   └── style.css
 │   └── js/
-│       ├── ui.js               # Atualização visual e componentes
-│       └── controller.js       # Eventos e chamadas à API
-├── generate_qr.py             # Gera um QR code para um endereço definido no script
-└── QrCode-da-tv-de-casa.png    # QR code existente no repositório
+│       ├── ui.js
+│       └── controller.js
+├── generate_qr.py
+└── QrCode-da-tv-de-casa.png
 ```
 
-## QR code (opcional)
+O backend concentra a API, as configurações e a conexão com a TV. O frontend contém a interface e o código responsável pelas interações. O script `generate_qr.py` gera um QR code para facilitar o acesso pelo celular.
 
-O script `generate_qr.py` cria uma imagem QR a partir do endereço escrito na variável `url` no próprio script. Antes de executá-lo, atualize esse endereço para o IP do computador que hospeda o servidor. O script precisa do pacote `qrcode`, que não está listado nas dependências atuais:
+## QR code
+
+Para gerar um novo QR code, altere a variável `url` em `generate_qr.py` com o endereço local do computador.
+
+Instale a dependência:
 
 ```bash
-pip install qrcode[pil]
+pip install "qrcode[pil]"
+```
+
+Depois execute:
+
+```bash
 python generate_qr.py
 ```
 
-O QR code só facilita abrir a página no celular; ele não instala nem inicia o servidor.
+O QR code apenas facilita o acesso à página. O servidor precisa estar em execução para que o endereço funcione.
 
-## Solução de problemas
+## Problemas comuns
 
-- **A aplicação não inicia e informa que `TV_IP` não foi configurado:** confira se `backend/.env` existe e contém `TV_IP` com o IP correto.
-- **O pedido de controle aparece na TV:** confirme o emparelhamento na tela da TV. A chave fica salva em `backend/.tv_credentials.json`.
-- **O status fica desconectado ou os comandos falham:** confirme que TV e computador estão ligados, na mesma rede, e que o IP configurado ainda é válido.
-- **A página abre no computador, mas não no celular:** use o IP local do computador em vez de `localhost`, confira se ambos estão na mesma rede e se o firewall permite conexões na porta `8000`.
-- **A lista de apps funciona, mas os ícones não:** confirme a instalação de `aiohttp`; alguns aplicativos também podem não fornecer ícone.
+- **TV não conecta:** confira o IP configurado no `.env`, a conexão de rede e se a TV está acessível.
+- **Pedido de emparelhamento:** aceite a solicitação exibida na televisão.
+- **Celular não abre a página:** utilize o IP local do computador, não `localhost`. Verifique também o firewall.
+- **Ícones não aparecem:** confira se o `aiohttp` está instalado. Nem todos os aplicativos disponibilizam ícones.
 
-## Segurança e uso na rede
+## Segurança
 
-O filtro de rede do backend bloqueia clientes com endereços que não sejam privados ou de loopback. Ele ajuda a restringir o acesso à rede local, mas não fornece autenticação de usuário nem criptografia HTTPS. Execute o servidor apenas em uma rede confiável e não encaminhe a porta `8000` diretamente para a internet.
+O backend restringe o acesso a endereços IP privados e de loopback, mas não possui autenticação de usuários nem HTTPS.
+
+Por isso, o ideal é utilizar a aplicação somente em uma rede local confiável. Não exponha a porta `8000` diretamente à internet.
