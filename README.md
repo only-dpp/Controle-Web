@@ -130,8 +130,6 @@ Web Controller/
 │   └── js/
 │       ├── ui.js
 │       └── controller.js
-├── generate_qr.py
-└── QrCode-da-tv-de-casa.png
 ```
 
 O backend concentra a API, as configurações e a conexão com a TV. O frontend contém a interface e o código responsável pelas interações. O script `generate_qr.py` gera um QR code para facilitar o acesso pelo celular.
