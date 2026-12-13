@@ -1,13 +1,12 @@
-import aiohttp
 import ipaddress
-
-from urllib.parse import urlparse
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlparse
 
+import aiohttp
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from config import TV_IP
@@ -30,6 +29,12 @@ app = FastAPI(
     title="LG Web Controller",
     lifespan=lifespan
 )
+
+
+# Request models
+class KeyboardInput(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
 
 class PointerMove(BaseModel):
     dx: int
@@ -74,12 +79,6 @@ async def index():
     return FileResponse(FRONTEND_DIR / "index.html")
 
 
-# Request models
-
-class KeyboardInput(BaseModel):
-    text: str = Field(min_length=1, max_length=500)
-
-
 # Connection
 
 @app.get("/api/status")
@@ -119,7 +118,7 @@ async def navigation(button: str):
 @app.post("/api/volume/{action}")
 async def volume(action: str):
     if not tv.connected:
-        raise HTTPException(503, "TV disconnected")
+        raise HTTPException(status_code=503, detail="TV disconnected")
 
     try:
         if action == "up":
@@ -129,7 +128,7 @@ async def volume(action: str):
             await tv.client.volume_down()
 
         else:
-            raise HTTPException(400, "Invalid volume action")
+            raise HTTPException(status_code=400, detail="Invalid volume action")
 
         return {"success": True}
 
@@ -137,7 +136,7 @@ async def volume(action: str):
         raise
 
     except Exception as error:
-        raise HTTPException(503, str(error))
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 # Keyboard
@@ -145,7 +144,7 @@ async def volume(action: str):
 @app.post("/api/keyboard/text")
 async def keyboard(data: KeyboardInput):
     if not tv.connected:
-        raise HTTPException(503, "TV disconnected")
+        raise HTTPException(status_code=503, detail="TV disconnected")
 
     try:
         await tv.client.request(
@@ -159,7 +158,7 @@ async def keyboard(data: KeyboardInput):
         return {"success": True}
 
     except Exception as error:
-        raise HTTPException(503, str(error))
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 # Applications
@@ -168,11 +167,11 @@ async def keyboard(data: KeyboardInput):
 @app.get("/api/apps")
 async def applications():
     if not tv.connected:
-        raise HTTPException(503, "TV disconnected")
+        raise HTTPException(status_code=503, detail="TV disconnected")
 
     try:
         apps = await tv.client.get_apps()
-        
+
         return {
             "apps": [
                 {
@@ -187,13 +186,13 @@ async def applications():
         }
 
     except Exception as error:
-        raise HTTPException(503, str(error))
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 @app.get("/api/apps/{app_id}/icon")
 async def application_icon(app_id: str):
     if not tv.connected:
-        raise HTTPException(503, "TV disconnected")
+        raise HTTPException(status_code=503, detail="TV disconnected")
 
     try:
         apps = await tv.client.get_apps()
@@ -204,24 +203,27 @@ async def application_icon(app_id: str):
         )
 
         if not app:
-            raise HTTPException(404, "Application not found")
+            raise HTTPException(
+                status_code=404,
+                detail="Application not found"
+            )
 
         icon_url = app.get("icon") or app.get("largeIcon")
 
         if not icon_url:
-            raise HTTPException(404, "Icon not available")
+            raise HTTPException(status_code=404, detail="Icon not available")
 
         parsed = urlparse(icon_url)
 
         # Only allow resources hosted by our television.
         if parsed.hostname != TV_IP:
-            raise HTTPException(403, "Invalid icon host")
+            raise HTTPException(status_code=403, detail="Invalid icon host")
 
         if parsed.port not in (3000, 3001):
-            raise HTTPException(403, "Invalid icon port")
+            raise HTTPException(status_code=403, detail="Invalid icon port")
 
         if not parsed.path.startswith("/resources/"):
-            raise HTTPException(403, "Invalid icon path")
+            raise HTTPException(status_code=403, detail="Invalid icon path")
 
         async with aiohttp.ClientSession() as session:
             async with session.get(
@@ -232,8 +234,8 @@ async def application_icon(app_id: str):
 
                 if response.status != 200:
                     raise HTTPException(
-                        404,
-                        "Unable to retrieve application icon"
+                        status_code=404,
+                        detail="Unable to retrieve application icon"
                     )
 
                 image_data = await response.read()
@@ -241,7 +243,10 @@ async def application_icon(app_id: str):
                 if not image_data.startswith(
                     (b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"RIFF")
                 ):
-                    raise HTTPException(502, "Invalid image data")
+                    raise HTTPException(
+                        status_code=502,
+                        detail="Invalid image data"
+                    )
 
                 media_type = (
                     "image/png" if image_data.startswith(b"\x89PNG")
@@ -259,14 +264,13 @@ async def application_icon(app_id: str):
         raise
 
     except Exception as error:
-        raise HTTPException(503, str(error))
-
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 @app.post("/api/apps/{app_id}/launch")
 async def launch_application(app_id: str):
     if not tv.connected:
-        raise HTTPException(503, "TV disconnected")
+        raise HTTPException(status_code=503, detail="TV disconnected")
 
     try:
         await tv.client.launch_app(app_id)
@@ -277,13 +281,13 @@ async def launch_application(app_id: str):
         }
 
     except Exception as error:
-        raise HTTPException(503, str(error))
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 @app.post("/api/pointer/move")
 async def pointer_move(data: PointerMove):
     if not tv.connected:
-        raise HTTPException(503, "TV disconnected")
+        raise HTTPException(status_code=503, detail="TV disconnected")
 
     try:
         await tv.client.move(data.dx, data.dy)
@@ -291,13 +295,13 @@ async def pointer_move(data: PointerMove):
         return {"success": True}
 
     except Exception as error:
-        raise HTTPException(503, str(error))
+        raise HTTPException(status_code=503, detail=str(error))
 
 
 @app.post("/api/pointer/click")
 async def pointer_click():
     if not tv.connected:
-        raise HTTPException(503, "TV disconnected")
+        raise HTTPException(status_code=503, detail="TV disconnected")
 
     try:
         await tv.client.click()
@@ -305,4 +309,4 @@ async def pointer_click():
         return {"success": True}
 
     except Exception as error:
-        raise HTTPException(503, str(error))
+        raise HTTPException(status_code=503, detail=str(error))
