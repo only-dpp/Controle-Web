@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.sqlite
+.tv_credentials.json
+generate_qr.py

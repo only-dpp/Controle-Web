@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0d0e11">
+    <meta name="color-scheme" content="dark">
+    
+    <title>Controle Web aqui de casa</title>
+    <link rel="icon" type="image/png" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcReZFpHxeioiI-H6l3RbvUDXVvj1lXDpIBL2CPlkQBU8GccfqKnGSvXbOI&s=10">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- Ícones (sprite SVG) -->
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+        <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+        <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h5v-6h4v6h5V9"/></symbol>
+        <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.5 4.2l1.5-1.7"/><path d="M20 20v-4.5h-4.5"/></symbol>
+        <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M8 21h8M12 17v4"/></symbol>
+        <symbol id="i-remote" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
+    </svg>
+
+    <main class="app">
+
+        <header class="header">
+            <div class="brand">
+                <img
+                    class="brand-mark"
+                    src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTX_kr6mzb3Zz5Fw56B63dlw_061vJzC3CnucV0Fxhgw6U9pxz2NuEGLBw&s=10"
+                    alt="LG"
+                />
+                <div class="brand-text">
+                    <h1>Controle Web</h1>
+                    <span>Nada de controles remoto</span>
+                </div>
+            </div>
+
+            <div class="connection" id="connection" data-state="connecting" role="status">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Conectando...</span>
+            </div>
+        </header>
+
+        <section class="device" aria-label="Dispositivo">
+            <div class="device-icon" aria-hidden="true">
+                <img
+                    class="device-icon"
+                    src="https://i.scdn.co/image/ab67616d00001e029f91ad5ce5f38d8b70b5e26c"
+                    alt="Televisão"
+                />
+            </div>
+            <div class="device-info">
+                <h2>Controle web</h2>
+                <p id="tvAddress">Criado por <strong>Richard</strong></p>
+            </div>
+        </section>
+
+        <div class="tabs" role="tablist" aria-label="Modo de controle">
+            <button class="tab" role="tab" id="tabRemote" aria-selected="true" aria-controls="panelRemote">
+                <svg class="icon"><use href="#i-remote"/></svg>
+                Controle
+            </button>
+            <button class="tab" role="tab" id="tabTouchpad" aria-selected="false" aria-controls="panelTouchpad" tabindex="-1">
+                <svg class="icon"><use href="#i-pointer"/></svg>
+                Touchpad
+            </button>
+        </div>
+
+        <!-- ABA: CONTROLE -->
+        <section class="tab-panel" id="panelRemote" role="tabpanel" aria-labelledby="tabRemote">
+
+            <div class="dpad" role="group" aria-label="Navegação">
+                <button class="dpad-btn up" data-button="up" aria-label="Cima">
+                    <svg class="icon"><use href="#i-up"/></svg>
+                </button>
+                <button class="dpad-btn right" data-button="right" aria-label="Direita">
+                    <svg class="icon"><use href="#i-right"/></svg>
+                </button>
+                <button class="dpad-btn down" data-button="down" aria-label="Baixo">
+                    <svg class="icon"><use href="#i-down"/></svg>
+                </button>
+                <button class="dpad-btn left" data-button="left" aria-label="Esquerda">
+                    <svg class="icon"><use href="#i-left"/></svg>
+                </button>
+                <button class="ok-btn" data-button="ok" aria-label="OK">OK</button>
+            </div>
+
+            <div class="quick">
+                <button class="quick-btn" data-button="back">
+                    <span class="puck"><svg class="icon"><use href="#i-back"/></svg></span>
+                    <span>Voltar</span>
+                </button>
+                <button class="quick-btn" data-button="home">
+                    <span class="puck"><svg class="icon"><use href="#i-home"/></svg></span>
+                    <span>Home</span>
+                </button>
+                <button class="quick-btn" id="openKeyboard">
+                    <span class="puck"><svg class="icon"><use href="#i-keyboard"/></svg></span>
+                    <span>Teclado</span>
+                </button>
+                <button class="quick-btn" id="openApps">
+                    <span class="puck"><svg class="icon"><use href="#i-grid"/></svg></span>
+                    <span>Aplicativos</span>
+                </button>
+            </div>
+
+            <div class="volume" role="group" aria-label="Volume da televisão">
+                <button class="vol-btn" id="volumeDown" data-volume="down" aria-label="Diminuir volume">
+                    <svg class="icon"><use href="#i-minus"/></svg>
+                </button>
+                <div class="vol-label">
+                    <svg class="icon"><use href="#i-volume"/></svg>
+                    <span>Volume</span>
+                </div>
+                <button class="vol-btn" id="volumeUp" data-volume="up" aria-label="Aumentar volume">
+                    <svg class="icon"><use href="#i-plus"/></svg>
+                </button>
+            </div>
+
+        </section>
+
+        <!-- ABA: TOUCHPAD -->
+        <section class="tab-panel" id="panelTouchpad" role="tabpanel" aria-labelledby="tabTouchpad" hidden>
+
+            <div class="touchpad" id="touchpad" role="application" aria-label="Touchpad para mover o cursor da TV">
+                <div class="pad-hint">
+                    <svg class="icon"><use href="#i-pointer"/></svg>
+                    <strong>Deslize para mover o cursor</strong>
+                    <span>Toque para selecionar</span>
+                </div>
+                <span class="touch-dot" id="touchDot"></span>
+            </div>
+
+            <div class="pad-actions">
+                <button class="pill-btn" data-button="back">
+                    <svg class="icon"><use href="#i-back"/></svg>
+                    Voltar
+                </button>
+                <button class="pill-btn primary" id="pointerClick">Clicar</button>
+                <button class="pill-btn" data-button="home">
+                    <svg class="icon"><use href="#i-home"/></svg>
+                    Home
+                </button>
+            </div>
+
+        </section>
+
+        <footer>
+            <span>LG Life's gay</span>
+            <span>LGsus</span>
+        </footer>
+
+    </main>
+
+    <!-- Fundo escurecido dos painéis -->
+    <div class="scrim" id="scrim"></div>
+
+    <!-- PAINEL: TECLADO -->
+    <section class="sheet" id="keyboardPanel" role="dialog" aria-modal="true" aria-labelledby="keyboardTitle">
+        <div class="sheet-grip" aria-hidden="true"></div>
+
+        <header class="sheet-head">
+            <h2 id="keyboardTitle">Teclado virtual</h2>
+            <button class="icon-btn" data-close="keyboardPanel" aria-label="Fechar">
+                <svg class="icon"><use href="#i-close"/></svg>
+            </button>
+        </header>
+
+        <form id="keyboardForm">
+            <label class="sr-only" for="keyboardInput">Texto para enviar à TV</label>
+            <input
+                type="text"
+                id="keyboardInput"
+                data-autofocus
+                placeholder="Digite um texto para a TV..."
+                maxlength="500"
+                autocomplete="off"
+                enterkeyhint="send"
+            >
+
+            <button type="submit" class="primary-btn">Enviar texto</button>
+        </form>
+
+        <p class="hint">Selecione um campo de texto na televisão antes de enviar.</p>
+    </section>
+
+    <!-- PAINEL: APLICATIVOS -->
+    <section class="sheet sheet-tall" id="appsPanel" role="dialog" aria-modal="true" aria-labelledby="appsTitle">
+        <div class="sheet-grip" aria-hidden="true"></div>
+
+        <header class="sheet-head">
+            <h2 id="appsTitle">Aplicativos</h2>
+            <div class="sheet-actions">
+                <button class="icon-btn" id="refreshApps" aria-label="Atualizar aplicativos">
+                    <svg class="icon"><use href="#i-refresh"/></svg>
+                </button>
+                <button class="icon-btn" data-close="appsPanel" aria-label="Fechar">
+                    <svg class="icon"><use href="#i-close"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="apps-grid" id="appsGrid" aria-live="polite"></div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="/static/js/ui.js"></script>
+    <script src="/static/js/controller.js"></script>
+
+</body>
+</html>
