@@ -36,10 +36,8 @@ No Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
 ```
 
-No Linux ou macOS:
-
 ```bash
-source .venv/bin/activate
+source .venv/bin/activate # caso vc usa linux ou mac
 ```
 
 Instale as dependências:
